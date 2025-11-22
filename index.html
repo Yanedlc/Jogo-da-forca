@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo da Forca: Botânica Básica</title>
+    <style>
+        /* RESET BÁSICO E CONFIGURAÇÕES GERAIS */
+        :root {
+            --cor-principal: #38761d; /* Verde Floresta */
+            --cor-fundo: #f0fff0; /* Quase Branco (Molas) */
+            --cor-destaque: #f4c724; /* Amarelo Vibrante */
+            --cor-erro: #cc0000; /* Vermelho Erro */
+            --cor-neutra: #777;
+            --cor-clara: #fff;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: var(--cor-fundo);
+            color: var(--cor-principal);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            transition: background-color 0.5s;
+        }
+
+        .container {
+            background-color: var(--cor-clara);
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 800px;
+            padding: 25px;
+            text-align: center;
+            min-height: 550px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* ESTILO DOS BOTÕES */
+        .btn {
+            background-color: var(--cor-principal);
+            color: var(--cor-clara);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            margin: 10px;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            background-color: #5d9d4d;
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-restart, .btn-home {
+            background-color: var(--cor-destaque);
+            color: var(--cor-principal);
+        }
+        
+        .btn-restart:hover, .btn-home:hover {
+            background-color: #f6d871;
+        }
+        
+        .btn-disabled {
+            background-color: var(--cor-neutra);
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        /* TELA INICIAL */
+        #telaInicial h1 {
+            font-size: 3em;
+            color: var(--cor-principal);
+            margin-bottom: 5px;
+            text-shadow: 2px 2px var(--cor-destaque);
+        }
+
+        #telaInicial p {
+            font-size: 1.2em;
+            color: var(--cor-neutra);
+        }
+
+        .icone-botanica {
+            font-size: 8em;
+            margin: 20px 0;
+            display: block;
+            color: var(--cor-principal);
+            animation: bounce 2s infinite ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* TELA DO JOGO */
+        #telaJogo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .info-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .info-bar span {
+            padding: 5px 15px;
+            border-radius: 5px;
+        }
+
+        .info-bar .score { color: var(--cor-destaque); }
+        .info-bar .level { color: var(--cor-principal); }
+
+        .forca-area {
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+        
+        .forca-svg {
+            width: 50%;
+            max-width: 200px;
+            height: auto;
+            min-height: 200px; /* Para manter o layout */
+        }
+        
+        .forca-svg path, .forca-svg circle {
+            fill: none;
+            stroke: var(--cor-principal);
+            stroke-width: 5;
+            stroke-linecap: round;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .palavra-oculta {
+            flex-grow: 1;
+            font-size: 2.5em;
+            letter-spacing: 10px;
+            margin-top: 50px;
+            margin-left: 10px;
+            text-transform: uppercase;
+        }
+        
+        .letra {
+            display: inline-block;
+            border-bottom: 3px solid var(--cor-neutra);
+            margin: 0 5px;
+            min-width: 25px;
+            text-align: center;
+        }
+
+        .letra-revelada {
+            border-bottom: none;
+            color: var(--cor-principal);
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .teclado {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .teclado button {
+            background-color: var(--cor-clara);
+            color: var(--cor-principal);
+            border: 2px solid var(--cor-principal);
+            width: 40px;
+            height: 40px;
+            margin: 4px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+            text-transform: uppercase;
+        }
+
+        .teclado button:hover:not(:disabled) {
+            background-color: var(--cor-principal);
+            color: var(--cor-clara);
+        }
+
+        .teclado button:disabled {
+            background-color: var(--cor-neutra);
+            color: var(--cor-clara);
+            border: 2px solid var(--cor-neutra);
+            cursor: not-allowed;
+        }
+
+        .teclado button.certa {
+            background-color: #a9d18e; /* Verde Claro */
+            border-color: #a9d18e;
+            color: var(--cor-clara);
+        }
+
+        .teclado button.errada {
+            background-color: var(--cor-erro);
+            border-color: var(--cor-erro);
+            color: var(--cor-clara);
+        }
+        
+        .dica-area {
+            margin-top: 15px;
+            min-height: 40px;
+        }
+        
+        .dica-texto {
+            color: var(--cor-neutra);
+            font-style: italic;
+            margin-top: 10px;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* TELA DE SCORE */
+        #telaScore h2 {
+            font-size: 2.5em;
+            color: var(--cor-principal);
+            margin-bottom: 20px;
+        }
+
+        #scoreFinal {
+            font-size: 4em;
+            color: var(--cor-destaque);
+            font-weight: bold;
+            margin: 15px 0 40px 0;
+        }
+        
+        /* UTILITÁRIOS */
+        .hidden {
+            display: none !important;
+        }
+        
+        .fade-in {
+            animation: opacityIn 0.8s;
+        }
+        
+        @keyframes opacityIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* RESPONSIVIDADE */
+        @media (max-width: 600px) {
+            .container {
+                padding: 15px;
+                min-height: 450px;
+            }
+            #telaInicial h1 {
+                font-size: 2.5em;
+            }
+            .icone-botanica {
+                font-size: 6em;
+            }
+            .palavra-oculta {
+                font-size: 1.5em;
+                letter-spacing: 5px;
+                margin-top: 20px;
+                margin-left: 0;
+            }
+            .forca-area {
+                flex-direction: column;
+                align-items: center;
+            }
+            .forca-svg {
+                width: 150px;
+                height: 150px;
+            }
+            .info-bar {
+                font-size: 1em;
+            }
+            .teclado button {
+                width: 35px;
+                height: 35px;
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <div id="telaInicial" class="fade-in">
+            <h1>🌱 Jogo da Forca</h1>
+            <h2>Botânica Básica</h2>
+            <span class="icone-botanica">🌿</span>
+            <p>Descubra palavras relacionadas ao mundo das plantas em 5 níveis de dificuldade!</p>
+            <button class="btn" onclick="iniciarJogo()">Iniciar Partida</button>
+        </div>
+
+        <div id="telaJogo" class="hidden">
+            <div class="info-bar">
+                <span id="nivelAtual" class="level">Nível: 1/5</span>
+                <span id="pontuacaoAtual" class="score">Pontos: 0</span>
+                <span id="errosRestantes">Erros: 6</span>
+            </div>
+
+            <div class="forca-area">
+                <svg id="forcaSvg" viewBox="0 0 200 200" class="forca-svg">
+                    <path id="forca-1" d="M 20 190 L 180 190" /> 
+                    <path id="forca-2" d="M 50 190 L 50 10" />
+                    <path id="forca-3" d="M 50 10 L 130 10" />
+                    <path id="forca-4" d="M 130 10 L 130 35" />
+                    <circle id="forca-5" cx="130" cy="50" r="15" /> 
+                    <path id="forca-6" d="M 130 65 L 130 120" /> 
+                    <path id="forca-7" d="M 130 80 L 110 100" /> 
+                    <path id="forca-8" d="M 130 80 L 150 100" />
+                    <path id="forca-9" d="M 130 120 L 115 145" /> 
+                    <path id="forca-10" d="M 130 120 L 145 145" />
+                </svg>
+
+                <div id="palavraOculta" class="palavra-oculta"></div>
+            </div>
+            
+            <div class="dica-area">
+                <button id="btnDica" class="btn btn-restart" onclick="usarDica()">Dica (-10 Pontos)</button>
+                <p id="dicaTexto" class="dica-texto hidden"></p>
+            </div>
+
+            <div id="tecladoContainer" class="teclado">
+                </div>
+        </div>
+
+        <div id="telaScore" class="hidden fade-in">
+            <h2 id="resultadoTexto">Parabéns!</h2>
+            <p>Sua Pontuação Total é:</p>
+            <div id="scoreFinal">0</div>
+            <p id="mensagemFinal"></p>
+            <button class="btn btn-restart" onclick="reiniciarJogo()">Jogar Novamente</button>
+            <button class="btn btn-home" onclick="mostrarTelaInicial()">Voltar ao Início</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DADOS DO JOGO ---
+        const PALAVRAS = [
+            // Nível 1 (Fácil: 4-5 letras)
+            { palavra: "FOLHA", dica: "Parte da planta responsável pela fotossíntese." },
+            { palavra: "RAIZ", dica: "Estrutura que fixa a planta ao solo e absorve água." },
+            { palavra: "CAULE", dica: "Suporta as folhas e transporta substâncias." },
+            { palavra: "SOL", dica: "Fonte de energia essencial para as plantas." },
+            // Nível 2 (Médio: 6-7 letras)
+            { palavra: "SEMENTE", dica: "Contém o embrião de uma nova planta." },
+            { palavra: "FLOR", dica: "Estrutura reprodutiva, muitas vezes colorida e cheirosa." },
+            { palavra: "ÁGUA", dica: "Componente vital que a raiz absorve." },
+            { palavra: "FRUTO", dica: "Estrutura que geralmente protege as sementes." },
+            // Nível 3 (Intermediário: 5-8 letras, conceitos um pouco mais específicos)
+            { palavra: "PÓLEN", dica: "Grão fino transportado para a fertilização." },
+            { palavra: "CLOROFILA", dica: "Pigmento verde que capta a luz solar." },
+            { palavra: "VASOS", dica: "Estruturas internas que fazem o transporte (Xilema e Floema)." },
+            { palavra: "MUSGO", dica: "Pequena planta simples, sem vasos condutores." },
+            // Nível 4 (Avançado: 6-9 letras, termos mais técnicos ou de ciclo de vida)
+            { palavra: "ESTÔMATO", dica: "Pequenos poros na folha para troca gasosa." },
+            { palavra: "GERMINAR", dica: "O processo inicial de crescimento da semente." },
+            { palavra: "PÉTALA", dica: "Parte colorida e atrativa da flor." },
+            { palavra: "PERENE", dica: "Planta que vive por mais de dois anos." },
+            // Nível 5 (Expert: 5-10 letras, grupos ou tipos de plantas específicos)
+            { palavra: "BROMÉLIA", dica: "Tipo de planta tropical que acumula água nas folhas." },
+            { palavra: "CACTO", dica: "Planta de deserto adaptada a reter água." },
+            { palavra: "SAMAMBAIA", dica: "Planta que não produz semente, se reproduz por esporos." },
+            { palavra: "LÍQUEN", dica: "Associação de alga e fungo, pioneiro em rochas." }
+        ];
+
+        const MAX_ERROS = 6;
+        const PONTOS_POR_ACERTO = 20;
+        const PONTOS_POR_DICA = 10;
+        const PONTOS_POR_VITORIA = 50;
+
+        // --- ESTADO DO JOGO ---
+        let palavrasPorNivel;
+        let nivelAtual = 0; // 0-indexed
+        let palavraAtual = "";
+        let dicaAtual = "";
+        let letrasAdivinhadas = new Set();
+        let erros = 0;
+        let pontuacaoTotal = 0;
+        let usouDicaNesteNivel = false;
+
+        // --- ELEMENTOS DOM ---
+        const telaInicial = document.getElementById('telaInicial');
+        const telaJogo = document.getElementById('telaJogo');
+        const telaScore = document.getElementById('telaScore');
+        const palavraOcultaEl = document.getElementById('palavraOculta');
+        const tecladoContainer = document.getElementById('tecladoContainer');
+        const nivelAtualEl = document.getElementById('nivelAtual');
+        const pontuacaoAtualEl = document.getElementById('pontuacaoAtual');
+        const errosRestantesEl = document.getElementById('errosRestantes');
+        const forcaSvgEl = document.getElementById('forcaSvg');
+        const dicaTextoEl = document.getElementById('dicaTexto');
+        const btnDica = document.getElementById('btnDica');
+
+        // --- FUNÇÕES DE NAVEGAÇÃO ---
+
+        function mostrarTela(tela) {
+            telaInicial.classList.add('hidden');
+            telaJogo.classList.add('hidden');
+            telaScore.classList.add('hidden');
+            tela.classList.remove('hidden');
+        }
+
+        function mostrarTelaInicial() {
+            mostrarTela(telaInicial);
+        }
+
+        function iniciarJogo() {
+            // Reorganiza as palavras por nível (para ter controle de quais já foram usadas)
+            palavrasPorNivel = [
+                PALAVRAS.slice(0, 4),    // Nível 1
+                PALAVRAS.slice(4, 8),    // Nível 2
+                PALAVRAS.slice(8, 12),   // Nível 3
+                PALAVRAS.slice(12, 16),  // Nível 4
+                PALAVRAS.slice(16, 20)   // Nível 5
+            ];
+            
+            pontuacaoTotal = 0;
+            nivelAtual = 0;
+            mostrarTela(telaJogo);
+            carregarProximoNivel();
+        }
+
+        function reiniciarJogo() {
+            iniciarJogo();
+        }
+
+
+        // --- LÓGICA DO JOGO ---
+        
+        function atualizarPainel() {
+            nivelAtualEl.textContent = `Nível: ${nivelAtual + 1}/5`;
+            pontuacaoAtualEl.textContent = `Pontos: ${pontuacaoTotal}`;
+            errosRestantesEl.textContent = `Erros: ${MAX_ERROS - erros}`;
+            
+            // Desenha a forca
+            for (let i = 1; i <= 10; i++) {
+                const parteForca = document.getElementById(`forca-${i}`);
+                if (parteForca) {
+                    parteForca.style.opacity = (i <= erros) ? 1 : 0;
+                }
+            }
+        }
+        
+        function carregarProximoNivel() {
+            if (nivelAtual >= palavrasPorNivel.length) {
+                // Fim do Jogo
+                mostrarTelaScore(true);
+                return;
+            }
+            
+            // Reseta o estado do nível
+            erros = 0;
+            letrasAdivinhadas = new Set();
+            usouDicaNesteNivel = false;
+            dicaTextoEl.classList.add('hidden');
+            btnDica.classList.remove('btn-disabled');
+
+            // Seleciona a palavra para o nível atual
+            const palavrasRestantes = palavrasPorNivel[nivelAtual];
+            if (palavrasRestantes.length === 0) {
+                 // Se todas as palavras do nível foram usadas (não deve acontecer com este setup)
+                 nivelAtual++;
+                 carregarProximoNivel();
+                 return;
+            }
+            
+            const indiceAleatorio = Math.floor(Math.random() * palavrasRestantes.length);
+            const palavraObj = palavrasRestantes.splice(indiceAleatorio, 1)[0]; // Remove a palavra da lista para não repetir
+            palavraAtual = palavraObj.palavra;
+            dicaAtual = palavraObj.dica;
+
+            // Renderiza a palavra oculta
+            renderizarPalavraOculta();
+            
+            // Atualiza o Teclado
+            gerarTeclado();
+            
+            // Atualiza o painel de informações
+            atualizarPainel();
+        }
+
+        function renderizarPalavraOculta() {
+            palavraOcultaEl.innerHTML = palavraAtual.split('').map(letra => {
+                const letraFormatada = letra.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+                if (letraFormatada === ' ' || letraFormatada === '-') {
+                    return `<span class="letra">${letra}</span>`; // Mantém espaços ou hífens visíveis
+                } else if (letrasAdivinhadas.has(letraFormatada)) {
+                    return `<span class="letra letra-revelada">${letra}</span>`;
+                } else {
+                    return `<span class="letra">&nbsp;</span>`;
+                }
+            }).join('');
+        }
+        
+        function gerarTeclado() {
+            tecladoContainer.innerHTML = '';
+            const letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            for (let i = 0; i < letras.length; i++) {
+                const letra = letras[i];
+                const button = document.createElement('button');
+                button.textContent = letra;
+                button.setAttribute('data-letra', letra);
+                button.onclick = () => tentarLetra(letra, button);
+                tecladoContainer.appendChild(button);
+            }
+        }
+
+        function tentarLetra(letra, button) {
+            const palavraNormalizada = palavraAtual.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+            
+            if (letrasAdivinhadas.has(letra) || button.disabled) {
+                return;
+            }
+
+            letrasAdivinhadas.add(letra);
+            button.disabled = true;
+
+            if (palavraNormalizada.includes(letra)) {
+                // Acertou a letra
+                button.classList.add('certa');
+                pontuacaoTotal += PONTOS_POR_ACERTO;
+                renderizarPalavraOculta();
+
+                if (!palavraOcultaEl.innerHTML.includes('&nbsp;')) {
+                    // Ganhou o nível
+                    pontuacaoTotal += PONTOS_POR_VITORIA;
+                    nivelAtual++;
+                    setTimeout(() => {
+                        alert(`🌟 Parabéns! Palavra: ${palavraAtual}. Você ganhou ${PONTOS_POR_VITORIA} pontos bônus!`);
+                        carregarProximoNivel();
+                    }, 500);
+                }
+            } else {
+                // Errou a letra
+                button.classList.add('errada');
+                erros++;
+                atualizarPainel();
+
+                if (erros >= MAX_ERROS) {
+                    // Perdeu o jogo
+                    mostrarTelaScore(false);
+                }
+            }
+        }
+        
+        function usarDica() {
+            if (usouDicaNesteNivel) {
+                alert("A dica já foi usada neste nível!");
+                return;
+            }
+            
+            if (pontuacaoTotal < PONTOS_POR_DICA) {
+                alert(`Você precisa de pelo menos ${PONTOS_POR_DICA} pontos para usar a dica.`);
+                return;
+            }
+            
+            usouDicaNesteNivel = true;
+            pontuacaoTotal -= PONTOS_POR_DICA;
+            btnDica.classList.add('btn-disabled');
+            
+            dicaTextoEl.textContent = `Dica: ${dicaAtual}`;
+            dicaTextoEl.classList.remove('hidden');
+            
+            atualizarPainel();
+        }
+
+        // --- TELA DE SCORE ---
+        
+        function mostrarTelaScore(vitoriaTotal) {
+            // Garante que a pontuação final está correta
+            document.getElementById('scoreFinal').textContent = pontuacaoTotal;
+            
+            const resultadoTextoEl = document.getElementById('resultadoTexto');
+            const mensagemFinalEl = document.getElementById('mensagemFinal');
+            
+            if (vitoriaTotal) {
+                resultadoTextoEl.textContent = "🏆 Vitória! Jogo Concluído!";
+                mensagemFinalEl.textContent = "Você completou todos os níveis com sucesso! Excelente conhecimento em Botânica.";
+            } else {
+                resultadoTextoEl.textContent = "💀 Fim de Jogo!";
+                mensagemFinalEl.textContent = `A palavra era: **${palavraAtual}**. Tente novamente para melhorar sua pontuação!`;
+            }
+
+            // Exibir a tela de score
+            mostrarTela(telaScore);
+        }
+
+        // Inicializa mostrando a tela inicial
+        mostrarTelaInicial();
+
+    </script>
+</body>
+</html>
